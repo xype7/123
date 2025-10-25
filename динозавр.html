@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>🦖 Dino Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #f7f7f7;
+      font-family: "Segoe UI", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    canvas {
+      background-color: #fff;
+      border: 2px solid #333;
+      border-radius: 10px;
+    }
+
+    #score {
+      position: absolute;
+      top: 20px;
+      right: 40px;
+      font-size: 20px;
+      color: #333;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="score">Очки: 0</div>
+  <canvas id="game" width="800" height="300"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    // Ігрові змінні
+    let dino = { x: 50, y: 230, width: 40, height: 40, dy: 0, jump: false };
+    let gravity = 1.2;
+    let obstacles = [];
+    let score = 0;
+    let gameOver = false;
+    let speed = 6;
+
+    // Малювання динозавра
+    function drawDino() {
+      ctx.fillStyle = "#333";
+      ctx.fillRect(dino.x, dino.y, dino.width, dino.height);
+    }
+
+    // Малювання перешкод
+    function drawObstacles() {
+      ctx.fillStyle = "#008000";
+      for (let obs of obstacles) {
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      }
+    }
+
+    // Створення перешкод
+    function createObstacle() {
+      let height = Math.random() * 30 + 20;
+      obstacles.push({
+        x: canvas.width,
+        y: canvas.height - height - 30,
+        width: 20,
+        height: height
+      });
+    }
+
+    // Оновлення гри
+    function update() {
+      if (gameOver) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Динозавр стрибає
+      if (dino.jump) {
+        dino.dy -= gravity;
+        dino.y -= dino.dy;
+        if (dino.y >= 230) {
+          dino.y = 230;
+          dino.jump = false;
+          dino.dy = 0;
+        }
+      }
+
+      // Рух перешкод
+      for (let i = 0; i < obstacles.length; i++) {
+        obstacles[i].x -= speed;
+
+        // Перевірка зіткнення
+        if (
+          dino.x < obstacles[i].x + obstacles[i].width &&
+          dino.x + dino.width > obstacles[i].x &&
+          dino.y + dino.height > obstacles[i].y
+        ) {
+          gameOver = true;
+          document.getElementById("score").innerText = "💀 Програв! Очки: " + score;
+          return;
+        }
+      }
+
+      // Видалення старих перешкод
+      obstacles = obstacles.filter(obs => obs.x + obs.width > 0);
+
+      // Збільшення очок
+      score++;
+      document.getElementById("score").innerText = "Очки: " + score;
+
+      // Малюємо все
+      drawDino();
+      drawObstacles();
+
+      // Іноді додаємо нову перешкоду
+      if (Math.random() < 0.02) {
+        createObstacle();
+      }
+
+      requestAnimationFrame(update);
+    }
+
+    // Обробка натискання клавіш
+    document.addEventListener("keydown", function(e) {
+      if (e.code === "Space" && !dino.jump && !gameOver) {
+        dino.jump = true;
+        dino.dy = 15;
+      }
+      if (gameOver && e.code === "Space") {
+        restartGame();
+      }
+    });
+
+    // Перезапуск гри
+    function restartGame() {
+      dino = { x: 50, y: 230, width: 40, height: 40, dy: 0, jump: false };
+      obstacles = [];
+      score = 0;
+      gameOver = false;
+      document.getElementById("score").innerText = "Очки: 0";
+      update();
+    }
+
+    // Старт
+    update();
+  </script>
+
+</body>
+</html>
